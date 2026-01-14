@@ -37,46 +37,71 @@ if (document.getElementById("calendar")) {
   today.setHours(0, 0, 0, 0);
 
   const totalDays = Math.ceil((endDate - startDate) / 86400000);
-  const daysPassed = Math.max(0, Math.floor((today - startDate) / 86400000));
-  const daysLeft = Math.max(0, totalDays - daysPassed);
 
-  const percentComplete = Math.min(
-    100,
-    Math.max(0, Math.round((daysPassed / totalDays) * 100))
-  );
+  let daysPassed = 0;
+  let daysLeft = totalDays;
+  let state = "running";
+
+  if (today < startDate) {
+    state = "upcoming";
+  } else if (today > endDate) {
+    state = "completed";
+    daysPassed = totalDays;
+    daysLeft = 0;
+  } else {
+    daysPassed = Math.floor((today - startDate) / 86400000);
+    daysLeft = totalDays - daysPassed;
+  }
 
   for (let i = 0; i < totalDays; i++) {
     const dot = document.createElement("div");
     dot.classList.add("dot");
 
-    if (i < daysPassed) dot.classList.add("done");
-    if (i === daysPassed) dot.classList.add("today");
+    if (state === "running") {
+      if (i < daysPassed) dot.classList.add("done");
+      if (i === daysPassed) dot.classList.add("today");
+    }
+
+    if (state === "completed") {
+      dot.classList.add("done");
+    }
 
     calendar.appendChild(dot);
   }
 
-  daysLeftText.innerText = `${daysLeft} days left`;
-  percentageText.innerText =
-    percentComplete === 100 ? "Completed" : `${percentComplete}% completed`;
+  if (state === "upcoming") {
+    const daysToStart = Math.ceil((startDate - today) / 86400000);
+    daysLeftText.innerText = `Starts in ${daysToStart} days`;
+    percentageText.innerText = "0% completed";
+    metaText.innerText = `Starts ${startDate.toDateString()}`;
+  }
 
-  /* Minimal utility text */
-  metaText.innerText = `Day ${daysPassed + 1} of ${totalDays}`;
+  if (state === "running") {
+    const percent = Math.round((daysPassed / totalDays) * 100);
+    daysLeftText.innerText = `${daysLeft} days left`;
+    percentageText.innerText = `${percent}% completed`;
+    metaText.innerText = `Day ${daysPassed + 1} of ${totalDays}`;
+  }
+
+  if (state === "completed") {
+    daysLeftText.innerText = "Completed";
+    percentageText.innerText = "100% completed";
+    metaText.innerText = `Ended ${endDate.toDateString()}`;
+  }
 }
+
+/* FINISH PAGE */
 function goToFinish() {
   window.location.href = "finish.html";
 }
 
 if (document.getElementById("wallpaperLink")) {
-  const linkInput = document.getElementById("wallpaperLink");
-
-  // Generate correct URL automatically
-  const baseUrl = window.location.origin;
-  linkInput.value = `${baseUrl}/wallpaper.html`;
+  document.getElementById("wallpaperLink").value =
+    `${window.location.origin}/wallpaper.html`;
 }
 
 function copyLink() {
   const input = document.getElementById("wallpaperLink");
   input.select();
-  input.setSelectionRange(0, 99999);
   navigator.clipboard.writeText(input.value);
 }
